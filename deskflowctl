@@ -244,6 +244,14 @@ case "${1:-}" in
       fi
       [[ $2 == client && -z $(ini_get client remoteHost) ]] && die "Enter the server address first"
     fi
+    if [[ $1 == enable ]]; then
+      # Both units are WantedBy=graphical-session.target, so enabling one
+      # mode while the other is still enabled starts both at every login. An
+      # addressless client then exits with "No server addresses configured"
+      # and Restart=on-failure loops it every few seconds, forever.
+      [[ $2 == client && -z $(ini_get client remoteHost) ]] && die "Enter the server address first"
+      systemctl --user disable "$(unit_for "$([[ $2 == server ]] && echo client || echo server)")" 2>/dev/null
+    fi
     systemctl --user "$1" "$(unit_for "$2")"
     [[ $1 == start ]] || exit 0
     # A unit that dies straight away should say why rather than look started.
